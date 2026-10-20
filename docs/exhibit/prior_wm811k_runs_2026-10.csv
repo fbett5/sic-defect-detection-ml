@@ -8,4 +8,4 @@ date,run,epochs,test_macro_f1,test_balanced_acc,mlflow_run_id
 2026-10-08,resnet18-none,20,0.9016,0.896,fbc4b47cb10c47ef80d1278fe4bfcdbf
 2026-10-08,efficientnet_b3-weighted_sampler,8,0.8245,0.9179,1a3e3d2d12b34db6aae8e8c891552366
 2026-10-08,resnet50-weighted_sampler,20,0.8891,0.9109,768dac84355f4ad494aaba7879144fea
-2026-10-08,yolov8n-cls,30,0.9014,0.8778,6190704951a149aabeb31d05d832f2ed
+2026-10-08,yolov8n-cls,up to 30,0.9014,0.8778,6190704951a149aabeb31d05d832f2ed
