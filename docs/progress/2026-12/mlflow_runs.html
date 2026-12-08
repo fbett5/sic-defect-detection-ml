@@ -1,0 +1,172 @@
+<title>SiC MLflow Runs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab notebook of experiment runs, read by Festus and his advisor
+   IDEA the MLflow runs browser itself: experiments on the left, the chosen run's record on the right
+   PICTURE the scoreboard of finished results up top, then each run's learning curves drawn large
+   COLOUR white ground, ink #0b0b10, signal green #00a862 leading, amber for never-finished runs, mist #eafaf2
+   TYPE Space Grotesk 700 display + Inter text
+   LAYOUT laptop: title + headline figures across, scoreboard band, then sidebar list | run detail; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--mute:light-dark(#5b6168,#9fb3a8);--line:light-dark(#e3e6e8,#1d3328);--mist:light-dark(#eafaf2,#0d2419);--go:light-dark(#00a862,#2fd68a);--warn:light-dark(#b86a00,#f0a63a);--warnbg:light-dark(#fff3e0,#2a1d08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:700}
+h2{font-size:24px;font-weight:700}
+h3{font-size:18px;font-weight:500}
+p{margin:.4em 0 0;max-width:70ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px}
+.fig1{border-top:3px solid var(--go);padding-top:8px}
+.fig1 b{display:block;font:700 clamp(28px,3vw,36px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.fig1 span{font-size:14px;color:var(--mute)}
+.score{background:var(--mist)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{display:block;height:6px;background:var(--go);border-radius:3px;margin-top:4px}
+.main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:32px}
+.side{position:sticky;top:12px;align-self:start}
+.exp{margin-top:18px}
+.exp h3{font-size:15px;overflow-wrap:anywhere}
+.exp .note{font-size:13px;color:var(--mute);margin-top:2px}
+.run{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;color:inherit;font:inherit;font-size:15px;padding:8px 10px;border-radius:6px;cursor:pointer;min-height:44px}
+.run:hover{background:var(--mist)}
+.run[aria-current=true]{border-color:var(--go);background:var(--mist)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--go)}
+.dot.r{background:var(--warn)}
+.run small{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--mist);color:var(--go)}
+.pill.r{background:var(--warnbg);color:var(--warn)}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px 20px;margin:16px 0 4px;font-size:14px}
+.meta div span{display:block;color:var(--mute);font-size:13px}
+.meta code{overflow-wrap:anywhere;font-size:13px}
+.warnbox{background:var(--warnbg);color:var(--ink);border-left:3px solid var(--warn);padding:10px 14px;margin-top:14px;font-size:15px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:20px}
+.chart{border:1px solid var(--line);border-radius:8px;padding:12px 12px 6px}
+.chart h3{font-size:15px;font-family:Inter,sans-serif;font-weight:600}
+.cv{position:relative;height:220px}.cv>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;margin-top:24px}
+details summary{cursor:pointer;font-weight:600;margin-top:20px}
+.foot{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+@media(max-width:900px){.top,.main,.cols{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band"><div class="wrap top">
+  <div>
+    <h1>ResNet-18 leads WM-811K; PatchCore near ceiling on MVTec</h1>
+    <p class="mute">Every MLflow experiment and run from the <code>sic-defect-ml</code> Colab project (MyDrive/sic-defect-ml/mlruns), Nov 25 to Dec 2, 2026. Snapshot taken Dec 7, 2026.</p>
+  </div>
+  <div class="figs" id="figs"></div>
+</div></section>
+
+<section class="band score"><div class="wrap">
+  <h2>Scoreboard of finished runs</h2>
+  <p class="mute">Phase 1 is judged on macro-F1 and balanced accuracy, because about 85% of wafers are <i>none</i>.</p>
+  <div class="cols">
+    <div><div class="scroll"><table id="cls"></table></div></div>
+    <div><div class="scroll"><table id="pc"></table></div></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap main">
+  <nav class="side" aria-label="Experiments and runs"><h2>Experiments</h2><div id="nav"></div></nav>
+  <article id="detail"></article>
+</div></section>
+
+<section class="band foot"><div class="wrap">
+  <p>This page is a static copy of the MLflow store, rebuilt from the run metadata, parameters and metric files on Drive. To browse the live store, run <code>mlflow ui --backend-store-uri /content/drive/MyDrive/sic-defect-ml/mlruns</code> in Colab (see <code>colab/README.md</code> in the repo). Runs marked "never finished" stopped when Colab disconnected, so MLflow still lists them as running.</p>
+</div></section>
+
+<script>
+{
+const DATA = [{"id":"850061783842294552","name":"wm811k-classification","created":1795665353081,"runs":[{"id":"f0e3afc6ba69445da13de1335331ff92","name":"resnet18-img64","status":"FINISHED","start":1795665451477,"end":1795666171757,"params":{"backbone":"resnet18","batch_size":"512","epochs":"25","img_size":"64","lr":"0.001","max_none":"20000","mixup_alpha":"0.0","pretrained":"True","run_yolo_baseline":"True","seed":"42","weight_power":"0.5","yolo_epochs":"25","yolo_model":"yolov8n-cls.pt"},"metrics":{"sec":30.975990295410156,"test_accuracy":0.9311657879320445,"test_balanced_acc":0.9154630635990103,"test_ece_after":0.018423544364347177,"test_ece_before":0.10308993477630166,"test_f1_Center":0.9366515837104072,"test_f1_Donut":0.906832298136646,"test_f1_Edge-Loc":0.8685358255451714,"test_f1_Edge-Ring":0.9813921433494142,"test_f1_Loc":0.8085106382978723,"test_f1_Near-full":0.9545454545454546,"test_f1_Random":0.9328358208955224,"test_f1_Scratch":0.7893333333333333,"test_f1_none":0.9553617239610056,"test_macro_f1":0.9037776468638695,"test_min_class_recall":0.8268156424581006,"test_recall_Center":0.9642857142857143,"test_recall_Donut":0.8795180722891566,"test_recall_Edge-Loc":0.8947368421052632,"test_recall_Edge-Ring":0.9807162534435262,"test_recall_Loc":0.8460111317254174,"test_recall_Near-full":0.9545454545454546,"test_recall_Random":0.9615384615384616,"test_recall_Scratch":0.8268156424581006,"test_recall_none":0.931,"test_temperature":0.6385446786880493,"train_loss":0.7005325411596606,"val_balanced_acc":0.9127034224499868,"val_macro_f1":0.9003056182468594},"history":{"val_balanced_acc":[[1,0.37964090090987007],[2,0.6912615460654554],[3,0.8380245341963005],[4,0.848775972813748],[5,0.873004991545281],[6,0.8818429697324093],[7,0.8913887801244235],[8,0.9043588125147486],[9,0.9030111938319677],[10,0.8993017179981879],[11,0.9171631635222602],[12,0.9079838596888001],[13,0.9071096520867842],[14,0.9221596929990586],[15,0.8991973352057996],[16,0.9138518419022744],[17,0.9181223896230735],[18,0.913889167129272],[19,0.912315101186887],[20,0.9224362206661145],[21,0.9162554823096123],[22,0.9127034224499868]],"sec":[[1,34.572365045547485],[2,32.22148370742798],[3,32.254175424575806],[4,31.86760711669922],[5,32.481884479522705],[6,32.34516096115112],[7,33.41809582710266],[8,31.949821949005127],[9,31.10526728630066],[10,32.517481565475464],[11,32.12239933013916],[12,31.23857283592224],[13,31.012792110443115],[14,33.193798303604126],[15,33.15583062171936],[16,32.14049768447876],[17,32.27113890647888],[18,32.034435987472534],[19,33.574706077575684],[20,31.933496952056885],[21,30.46297287940979],[22,30.975990295410156]],"val_macro_f1":[[1,0.34795597646568033],[2,0.6509208670171405],[3,0.8040766527890342],[4,0.8470379227345912],[5,0.8472761433600751],[6,0.8740250188234536],[7,0.8661472618633345],[8,0.8731815208976497],[9,0.8770882539666752],[10,0.8871236421552449],[11,0.8838079721653788],[12,0.8779038264165937],[13,0.8879556925490961],[14,0.8944837731304024],[15,0.8990127854686762],[16,0.9014435603872349],[17,0.89323121968674],[18,0.8967058309358524],[19,0.8940319538921746],[20,0.9009009222319331],[21,0.899066442680716],[22,0.9003056182468594]],"train_loss":[[1,2.1622746663708843],[2,1.3908844513277854],[3,0.9447455367734355],[4,0.8386852020217527],[5,0.8062780787867885],[6,0.793107807636261],[7,0.7717253421583483],[8,0.7581845108539828],[9,0.7549490995945469],[10,0.7412834725072307],[11,0.7395764204763597],[12,0.7313005260882839],[13,0.7281304818968619],[14,0.722646766131924],[15,0.7187773431501081],[16,0.7101923977175066],[17,0.7124669715281455],[18,0.709806126932944],[19,0.7043333659248967],[20,0.7008847094351246],[21,0.6995932988582119],[22,0.7005325411596606]]}}]},{"id":"145935441098511225","name":"/content/drive/MyDrive/sic-defect-ml/models/wm811k/yolo_cls","created":1795666186852,"runs":[{"id":"6b1c154ae8bd4d35b867ba0ece8c2582","name":"run","status":"FINISHED","start":1795666188441,"end":1795667264748,"params":{"epochs":"25","model":"yolov8n-cls.pt","task":"classify"},"metrics":{"lr/pg0":3.81424e-05,"lr/pg1":3.81424e-05,"lr/pg2":3.81424e-05,"metrics/accuracy_top1":0.91169,"metrics/accuracy_top5":0.99941,"train/loss":0.39593,"val/loss":0.24552},"history":{"metrics/accuracy_top5":[[1,0.96397],[2,0.99019],[3,0.99136],[4,0.99722],[5,0.99839],[6,0.99766],[7,0.99766],[8,0.9981],[9,0.99868],[10,0.99883],[11,0.9981],[12,0.99897],[13,0.99854],[14,0.99883],[15,0.99941],[16,0.99854],[17,0.99897],[18,0.99927],[19,0.99912],[20,0.99956],[21,0.99912],[22,0.99941],[23,0.99927],[24,0.99927],[25,0.99941]],"metrics/accuracy_top1":[[1,0.61057],[2,0.76611],[3,0.78735],[4,0.85135],[5,0.87039],[6,0.88137],[7,0.87947],[8,0.878],[9,0.89162],[10,0.89309],[11,0.89074],[12,0.89602],[13,0.90056],[14,0.90524],[15,0.90393],[16,0.90393],[17,0.90231],[18,0.90993],[19,0.90861],[20,0.91725],[21,0.91066],[22,0.91301],[23,0.91344],[24,0.91198],[25,0.91169]],"lr/pg1":[[1,0.000252265],[2,0.000488457],[3,0.000704349],[4,0.000677643],[5,0.00064719],[6,0.000616738],[7,0.000586286],[8,0.000555833],[9,0.000525381],[10,0.000494928],[11,0.000464476],[12,0.000434024],[13,0.000403571],[14,0.000373119],[15,0.000342666],[16,0.000312214],[17,0.000281762],[18,0.000251309],[19,0.000220857],[20,0.000190404],[21,0.000159952],[22,0.0001295],[23,9.90472e-05],[24,6.85948e-05],[25,3.81424e-05]],"lr/pg2":[[1,0.000252265],[2,0.000488457],[3,0.000704349],[4,0.000677643],[5,0.00064719],[6,0.000616738],[7,0.000586286],[8,0.000555833],[9,0.000525381],[10,0.000494928],[11,0.000464476],[12,0.000434024],[13,0.000403571],[14,0.000373119],[15,0.000342666],[16,0.000312214],[17,0.000281762],[18,0.000251309],[19,0.000220857],[20,0.000190404],[21,0.000159952],[22,0.0001295],[23,9.90472e-05],[24,6.85948e-05],[25,3.81424e-05]],"lr/pg0":[[1,0.000252265],[2,0.000488457],[3,0.000704349],[4,0.000677643],[5,0.00064719],[6,0.000616738],[7,0.000586286],[8,0.000555833],[9,0.000525381],[10,0.000494928],[11,0.000464476],[12,0.000434024],[13,0.000403571],[14,0.000373119],[15,0.000342666],[16,0.000312214],[17,0.000281762],[18,0.000251309],[19,0.000220857],[20,0.000190404],[21,0.000159952],[22,0.0001295],[23,9.90472e-05],[24,6.85948e-05],[25,3.81424e-05]],"train/loss":[[1,1.76289],[2,0.95],[3,0.71394],[4,0.60679],[5,0.55233],[6,0.52054],[7,0.50714],[8,0.48496],[9,0.47609],[10,0.46298],[11,0.45253],[12,0.44532],[13,0.4387],[14,0.43555],[15,0.42598],[16,0.41908],[17,0.42206],[18,0.41076],[19,0.40665],[20,0.40524],[21,0.4057],[22,0.39608],[23,0.39682],[24,0.39362],[25,0.39593]],"val/loss":[[1,1.19091],[2,0.72538],[3,0.65249],[4,0.45507],[5,0.39717],[6,0.371],[7,0.35464],[8,0.35952],[9,0.33085],[10,0.30519],[11,0.32452],[12,0.31154],[13,0.29189],[14,0.26955],[15,0.27056],[16,0.28093],[17,0.27651],[18,0.25935],[19,0.26338],[20,0.24795],[21,0.25306],[22,0.24521],[23,0.24647],[24,0.24558],[25,0.24552]]}},{"id":"5f3d1632551749809786ac3f933741cb","name":"yolov8n-cls-baseline","status":"FINISHED","start":1795667269601,"end":1795667270006,"params":{},"metrics":{"test_accuracy":0.914323374340949,"test_balanced_acc":0.8356042421382168,"test_f1_Center":0.9271623672230652,"test_f1_Donut":0.8143712574850299,"test_f1_Edge-Loc":0.8204456094364351,"test_f1_Edge-Ring":0.970467032967033,"test_f1_Loc":0.7509293680297398,"test_f1_Near-full":0.926829268292683,"test_f1_Random":0.8842975206611571,"test_f1_Scratch":0.6821192052980133,"test_f1_none":0.9525691699604744,"test_min_class_recall":0.5754189944134078,"test_recall_Center":0.9487577639751553,"test_recall_Donut":0.8192771084337349,"test_recall_Edge-Loc":0.803594351732991,"test_recall_Edge-Ring":0.9731404958677686,"test_recall_Loc":0.7495361781076066,"test_recall_Near-full":0.8636363636363636,"test_recall_Random":0.823076923076923,"test_recall_Scratch":0.5754189944134078,"test_recall_none":0.964},"history":{}}]},{"id":"944100087162325698","name":"mvtec-patchcore","created":1795671423307,"runs":[{"id":"03471d36229a4597bbc21763a246f64c","name":"patchcore-wide_resnet50_2-cr0.1","status":"FINISHED","start":1795676031379,"end":1795720189327,"params":{"backbone":"wide_resnet50_2","batch_size":"32","categories":"all","coreset_ratio":"0.1","crop":"224","embed_dim":"1024","out_indices":"(2, 3)","pretrained":"True","resize":"256","seed":"0"},"metrics":{"bottle_aupro_0.3":0.9206452015615001,"bottle_best_f1":1.0,"bottle_image_auroc":1.0,"bottle_pixel_auroc":0.979045419928553,"bottle_seconds":3266.1432774066925,"bottle_threshold":22.314895629882812,"cable_aupro_0.3":0.9071336691266113,"cable_best_f1":0.967741935483871,"cable_image_auroc":0.987256371814093,"cable_pixel_auroc":0.9795421615532781,"cable_seconds":3649.9931893348694,"cable_threshold":25.15951156616211,"capsule_aupro_0.3":0.9189304632174122,"capsule_best_f1":0.9819819819819819,"capsule_image_auroc":0.9788591942560829,"capsule_pixel_auroc":0.9876729468644724,"capsule_seconds":3526.7848269939423,"capsule_threshold":14.65625,"carpet_aupro_0.3":0.9278726378903775,"carpet_best_f1":0.9770114942528736,"carpet_image_auroc":0.9815409309791331,"carpet_pixel_auroc":0.9869291808361447,"carpet_seconds":5516.895560503006,"carpet_threshold":18.567747116088867,"grid_aupro_0.3":0.8914551364120284,"grid_best_f1":0.954954954954955,"grid_image_auroc":0.9724310776942356,"grid_pixel_auroc":0.977722489044466,"grid_seconds":4916.36176276207,"grid_threshold":19.663589477539062,"mean_aupro_0.3":0.8979039693049398,"mean_image_auroc":0.9884132323663604,"mean_pixel_auroc":0.9743063762810185,"screw_aupro_0.3":0.9527373590406434,"screw_best_f1":0.9752066115702479,"screw_image_auroc":0.9792990366878459,"screw_pixel_auroc":0.9916626642257877,"screw_seconds":7350.5507752895355,"screw_threshold":17.724040985107422,"tile_aupro_0.3":0.7940527329511187,"tile_best_f1":0.9879518072289156,"tile_image_auroc":0.9866522366522366,"tile_pixel_auroc":0.9484265365486124,"tile_seconds":3832.043135404587,"tile_threshold":23.86272621154785,"toothbrush_aupro_0.3":0.8549304074389819,"toothbrush_best_f1":1.0,"toothbrush_image_auroc":1.0,"toothbrush_pixel_auroc":0.986650656224663,"toothbrush_seconds":157.45065903663635,"toothbrush_threshold":19.854869842529297,"transistor_aupro_0.3":0.9397431455236712,"transistor_best_f1":1.0,"transistor_image_auroc":1.0,"transistor_pixel_auroc":0.9669715206692321,"transistor_seconds":3303.618880748749,"transistor_threshold":23.321870803833008,"wood_aupro_0.3":0.8494409513712202,"wood_best_f1":0.983050847457627,"wood_image_auroc":0.9938596491228071,"wood_pixel_auroc":0.9335054567949803,"wood_seconds":4428.03783082962,"wood_threshold":23.788076400756836,"zipper_aupro_0.3":0.9200019578207719,"zipper_best_f1":0.9915966386554622,"zipper_image_auroc":0.9926470588235294,"zipper_pixel_auroc":0.9792411064010144,"zipper_seconds":4205.131307125092,"zipper_threshold":16.42754554748535},"history":{}},{"id":"9f24fa1b3019458689ba1d9191f2a890","name":"patchcore-wide_resnet50_2-cr0.1","status":"RUNNING","start":1795720207391,"end":null,"params":{"backbone":"wide_resnet50_2","batch_size":"32","categories":"all","coreset_ratio":"0.1","crop":"224","embed_dim":"1024","out_indices":"(2, 3)","pretrained":"True","resize":"256","seed":"0"},"metrics":{},"history":{}}]},{"id":"662654179317977780","name":"mvtec-yolo-detection","created":1795676165402,"runs":[]},{"id":"407162036186131935","name":"/content/drive/MyDrive/sic-defect-ml/models/yolo_det","created":1795676199375,"runs":[{"id":"744e53a1a71f4f2c851f01ebb1f43f67","name":"run","status":"RUNNING","start":1795676201194,"end":null,"params":{"batch":"32","close_mosaic":"15","cos_lr":"True","degrees":"10","epochs":"150","fliplr":"0.5","flipud":"0.5","imgsz":"640","model":"yolo11s.pt","mosaic":"1.0","patience":"40","seed":"0","task":"detect"},"metrics":{},"history":{}},{"id":"8e3a5ec6058e4f5ebb5472e1418b6bf6","name":"run","status":"RUNNING","start":1795676900734,"end":null,"params":{"batch":"32","close_mosaic":"15","cos_lr":"True","degrees":"10","epochs":"150","fliplr":"0.5","flipud":"0.5","imgsz":"640","model":"yolo11s.pt","mosaic":"1.0","patience":"40","seed":"0","task":"detect"},"metrics":{},"history":{}},{"id":"1e0cc27db3b64804bf022192a456fa03","name":"run","status":"RUNNING","start":1796192382724,"end":null,"params":{"batch":"32","close_mosaic":"15","cos_lr":"True","degrees":"10","epochs":"150","fliplr":"0.5","flipud":"0.5","imgsz":"640","model":"yolo11s.pt","mosaic":"1.0","patience":"40","seed":"0","task":"detect"},"metrics":{},"history":{}}]}];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f3 = v => (Math.abs(v) >= 1000 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(2) : Math.abs(v) < 0.01 && v !== 0 ? v.toExponential(2) : v.toFixed(3));
+const dt = t => new Date(t).toLocaleString('en-US', {month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZone:'America/Los_Angeles'});
+const dur = (a, b) => { if (!b) return '—'; const m = (b - a) / 60000; return m < 1 ? '<1 min' : m < 90 ? Math.round(m) + ' min' : (m / 60).toFixed(1) + ' h'; };
+const runs = DATA.flatMap(e => e.runs.map(r => ({...r, exp: e})));
+const find = n => runs.find(r => r.name === n && r.status === 'FINISHED');
+const r18 = find('resnet18-img64'), yb = find('yolov8n-cls-baseline'), pc = find('patchcore-wide_resnet50_2-cr0.1');
+const yMacro = Object.keys(yb.metrics).filter(k => k.startsWith('test_f1_')).reduce((s, k) => s + yb.metrics[k], 0) / 9;
+const stuck = runs.filter(r => r.status === 'RUNNING').length;
+
+document.getElementById('figs').innerHTML = [
+  [f3(r18.metrics.test_macro_f1), 'ResNet-18 macro-F1 on WM-811K (YOLO-cls ' + f3(yMacro) + ')'],
+  [f3(pc.metrics.mean_image_auroc), 'PatchCore mean image AUROC, 11 categories'],
+  [runs.length + ' runs', DATA.length + ' experiments, ' + stuck + ' never finished'],
+].map(([b, s]) => `<div class="fig1"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+
+const clsRows = [['ResNet-18', r18], ['YOLOv8n-cls', yb]];
+document.getElementById('cls').innerHTML = `<thead><tr><th>WM-811K test</th><th class="n">Macro-F1</th><th class="n">Bal. acc.</th><th class="n">Accuracy</th><th class="n">Worst recall</th></tr></thead><tbody>` +
+  clsRows.map(([n, r]) => { const mf = r.metrics.test_macro_f1 ?? yMacro; return `<tr><td>${n}</td><td class="n">${f3(mf)}<span class="bar" style="width:${(mf*100).toFixed(0)}%"></span></td><td class="n">${f3(r.metrics.test_balanced_acc)}</td><td class="n">${f3(r.metrics.test_accuracy)}</td><td class="n">${f3(r.metrics.test_min_class_recall)}</td></tr>`; }).join('') +
+  `</tbody><caption class="mute" style="caption-side:bottom;text-align:left;font-size:13px;padding-top:6px">YOLO macro-F1 is the mean of its nine logged per-class F1 scores.</caption>`;
+
+const cats = [...new Set(Object.keys(pc.metrics).filter(k => k.endsWith('_image_auroc') && !k.startsWith('mean')).map(k => k.replace('_image_auroc', '')))];
+cats.sort((a, b) => pc.metrics[a + '_aupro_0.3'] - pc.metrics[b + '_aupro_0.3']);
+document.getElementById('pc').innerHTML = `<thead><tr><th>MVTec category</th><th class="n">Image AUROC</th><th class="n">AUPRO</th></tr></thead><tbody>` +
+  cats.map(c => `<tr><td>${esc(c)}</td><td class="n">${f3(pc.metrics[c + '_image_auroc'])}</td><td class="n">${f3(pc.metrics[c + '_aupro_0.3'])}<span class="bar" style="width:${(pc.metrics[c + '_aupro_0.3']*100).toFixed(0)}%"></span></td></tr>`).join('') +
+  `<tr><td><b>Mean</b></td><td class="n"><b>${f3(pc.metrics.mean_image_auroc)}</b></td><td class="n"><b>${f3(pc.metrics['mean_aupro_0.3'])}</b></td></tr></tbody>`;
+
+const notes = {'mvtec-yolo-detection': 'Empty: YOLO logged to its own path-named experiment instead.'};
+document.getElementById('nav').innerHTML = DATA.map(e => `<div class="exp"><h3>${esc(e.name.split('/').slice(-2).join('/'))}</h3>${e.name.startsWith('/') ? '<div class="note">Created automatically by Ultralytics</div>' : ''}${notes[e.name] ? `<div class="note">${esc(notes[e.name])}</div>` : ''}${e.runs.map(r => `<button class="run" data-id="${esc(r.id)}"><span class="dot ${r.status === 'RUNNING' ? 'r' : ''}"></span>${esc(r.name)}<small>${esc(dt(r.start).split(',')[0])}</small></button>`).join('')}</div>`).join('');
+
+const charts = [];
+function line(el, pts, name) {
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight, L = 52, R = 14, T = 10, B = 30;
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs); let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.08 || 0.01; y0 -= pad; y1 += pad;
+    const X = v => L + (v - x0) / (x1 - x0 || 1) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+    const ticks = [0, .5, 1].map(t => y0 + pad + t * (y1 - y0 - 2 * pad));
+    const xt = W < 420 ? [x0, x1] : [x0, Math.round((x0 + x1) / 2), x1];
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('');
+    const last = pts[pts.length - 1];
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(name)} by step">` +
+      ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${f3(v)}</text>`).join('') +
+      xt.map(v => `<text x="${X(v)}" y="${H - 8}" text-anchor="middle">${v}</text>`).join('') +
+      `<path d="${d}" fill="none" stroke="var(--go)" stroke-width="2.5" stroke-linejoin="round"/>` +
+      `<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="var(--go)"/></svg>`;
+  };
+  const ro = new ResizeObserver(draw); ro.observe(el); charts.push(ro);
+}
+
+function show(id) {
+  const r = runs.find(x => x.id === id); if (!r) return;
+  document.querySelectorAll('.run').forEach(b => b.setAttribute('aria-current', b.dataset.id === id));
+  charts.splice(0).forEach(o => o.disconnect());
+  const hist = Object.keys(r.history), flat = Object.keys(r.metrics).filter(k => !r.history[k]), params = Object.entries(r.params);
+  const stuckNote = r.status === 'RUNNING' ? `<div class="warnbox">This run never finished. It stopped when the Colab session ended ${r.exp.name.includes('yolo_det') ? '(training on CPU, before the first epoch completed)' : '(stopped by hand after a few categories)'}, so MLflow still shows it as running and it logged no results.</div>` : '';
+  document.getElementById('detail').innerHTML =
+    `<p class="mute" style="margin:0;font-size:14px;overflow-wrap:anywhere">${esc(r.exp.name)}</p>
+     <h2 style="font-size:clamp(26px,3vw,34px);margin-top:4px;overflow-wrap:anywhere">${esc(r.name)}</h2>
+     <div class="meta">
+       <div><span>Status</span><b class="pill ${r.status === 'RUNNING' ? 'r' : ''}">${r.status === 'RUNNING' ? 'Never finished' : 'Finished'}</b></div>
+       <div><span>Started</span>${esc(dt(r.start))}</div>
+       <div><span>Duration</span>${esc(dur(r.start, r.end))}</div>
+       <div><span>Run ID</span><code>${esc(r.id)}</code></div>
+     </div>${stuckNote}
+     ${hist.length ? `<div class="charts">${hist.map((k, i) => `<div class="chart"><h3>${esc(k)}</h3><div class="cv" id="cv${i}"></div></div>`).join('')}</div>` : ''}
+     <div class="cols">
+       <div>${flat.length ? `<h3>Metrics (${flat.length})</h3><div class="scroll"><table><tbody>${flat.map(k => `<tr><td style="overflow-wrap:anywhere">${esc(k)}</td><td class="n">${f3(r.metrics[k])}</td></tr>`).join('')}</tbody></table></div>` : `<h3>Metrics</h3><p class="mute">${hist.length ? 'All metrics are per-epoch curves above.' : 'None logged.'}</p>`}</div>
+       <div><h3>Parameters (${params.length})</h3>${params.length ? `<div class="scroll"><table><tbody>${params.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n" style="white-space:normal;overflow-wrap:anywhere">${esc(v)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mute">None logged.</p>'}</div>
+     </div>`;
+  hist.forEach((k, i) => line(document.getElementById('cv' + i), r.history[k], k));
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+document.getElementById('nav').addEventListener('click', e => { const b = e.target.closest('.run'); if (b) show(b.dataset.id); });
+const start = () => show(runs.some(r => r.id === location.hash.slice(1)) ? location.hash.slice(1) : r18.id);
+window.addEventListener('hashchange', () => { if (runs.some(r => r.id === location.hash.slice(1))) show(location.hash.slice(1)); });
+start();
+}
+</script>
