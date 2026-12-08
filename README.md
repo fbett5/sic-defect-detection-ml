@@ -17,6 +17,19 @@ Start with [docs/DETECTION.md](docs/DETECTION.md); results and limitations are i
 
 All runs log to MLflow so you can compare them in one dashboard.
 
+## Latest progress (December 7, 2026)
+
+| Phase | Result | Status |
+|---|---|---|
+| 1. WM-811K classification | ResNet-18 macro-F1 **0.904**, balanced acc. **0.915** (YOLOv8n-cls: 0.859 / 0.836) | First pass done |
+| 2. MVTec AD anomaly detection | PatchCore mean image AUROC **0.988**, pixel AUROC 0.974, AUPRO 0.898 (11 categories) | First pass done |
+| Detection pipeline (YOLO boxes) | Not trained yet: last attempt ran on CPU | To re-run on GPU |
+| SEM classifier | Not run | Next |
+
+- **[All MLflow runs](https://htmlpreview.github.io/?https://github.com/fbett5/sic-defect-detection-ml/blob/main/docs/progress/2026-12/mlflow_runs.html)**: every experiment and run, with scores, parameters and training curves
+- [Technical report (PDF)](docs/progress/2026-12/SiC_Defect_Detection_Technical_Report.pdf) and [progress summary](docs/progress/2026-12/README.md)
+- [Colab notebooks](colab/) that produced these results, and how to open MLflow from Colab
+
 ---
 
 ## 1. What you need
